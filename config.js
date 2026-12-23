@@ -1,3 +1,2 @@
-// Apps Script を「ウェブアプリ」として公開したときの URL を、'' の中に貼り付けてください。
-// 例：window.JIKANWARI_API = 'https://script.google.com/macros/s/xxxxxxxx/exec';
-window.JIKANWARI_API = '';
+// Apps Script を「ウェブアプリ」として公開したときの URL です。
+window.JIKANWARI_API = 'https://script.google.com/macros/s/AKfycbxNdJb6_EoHh7poC1NZPYWYMjQ1hrI1wtSTFg1RpP8kTaDYrfQOM7cyXNlSrAzuDYbK/exec';
