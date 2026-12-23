@@ -122,7 +122,7 @@ label.f>*{color:var(--ink)}
 <p class="stat" id="vStat"></p>
 <div id="vPlan"></div>
 <div class="row" id="vTchRow" hidden><label class="f">先生<select id="vTch"></select></label></div>
-<div class="legend"><span><i style="background:var(--chg)"></i>いつもと違う授業</span><span><i style="background:var(--jis)"></i>自習・補欠</span><span><i style="background:var(--evt)"></i>行事</span><span><i style="background:var(--abs)"></i>先生の不在</span></div>
+<div class="legend"><span><i style="background:var(--chg)"></i>いつもと違う授業</span><span><i style="background:var(--jis)"></i>自習・補欠</span><span><i style="background:var(--evt)"></i>行事</span><span><i style="background:var(--abs)"></i>先生の不在・授業なし希望</span></div>
 <div id="vAll" hidden>
 <div class="row" style="justify-content:space-between;margin:6px 0"><div class="pills" id="vAllSw"></div><button class="btn sm" id="vAllPrint">一覧を印刷</button></div>
 <p class="note" id="vAllNote"></p>
@@ -158,6 +158,7 @@ label.f>*{color:var(--ink)}
 <label class="f" style="margin-top:10px">種類
 <select id="rType">
 <option value="absent">いない時間（年休・出張・研修・会議など）</option>
+<option value="free">この時間・この日は授業を入れないでほしい（先生）</option>
 <option value="time">教科を午前／午後に入れてほしい</option>
 <option value="fix">この時間にこの教科を入れてほしい</option>
 <option value="ban">この時間にこの教科を入れないでほしい</option>
@@ -575,15 +576,16 @@ function hoursHTML(g,cells,useDraft){
 /* ---------- requests ---------- */
 let ABSR={};
 function absentSet(){const m={};ABSR={};for(const r of R.reqs)if(r.type==='absent'){const s=m[r.t]??=new Set();
-  for(const x of daysOn())if(x.d===r.d)for(let p=0;p<x.n;p++)if(!r.ps?.length||r.ps.includes(p)){s.add(r.d+'|'+p);ABSR[r.t+'|'+r.d+'|'+p]=r.reason||'不在'}}return m}
-const absWhy=(t,d,p)=>ABSR[t+'|'+d+'|'+p]||'不在';
+  for(const x of daysOn())if(x.d===r.d)for(let p=0;p<x.n;p++)if(!r.ps?.length||r.ps.includes(p)){s.add(r.d+'|'+p);ABSR[r.t+'|'+r.d+'|'+p]=r.free?'free':(r.reason||'不在')}}return m}
+const absWhy=(t,d,p)=>{const w=ABSR[t+'|'+d+'|'+p]||'不在';return w==='free'?'希望':w};
+const absHead=(t,d,p)=>ABSR[t+'|'+d+'|'+p]==='free'?'授業なし':'不在';
 let ABS={};
 const isAbs=(t,d,p)=>!!t&&!!ABS[t]?.has(d+'|'+p);
 const clsMatch=(sel,c)=>sel==='all'||sel===c||sel==='g'+gradeOf(c);
 const scopeLabel=v=>v==='all'?'全校':/^g\d$/.test(v)?v[1]+'年全体':v;
 function rqText(r){
   const dd=r.d<0?'毎日':DN[r.d]+'曜',ps=r.ps?.length?r.ps.map(p=>p+1).join('・')+'時間目':'終日';
-  if(r.type==='absent')return `<b>${esc(r.t)}</b> ${dd} ${ps} 不在（${esc(r.reason||'')}）`;
+  if(r.type==='absent')return r.free?`<b>${esc(r.t)}</b> ${dd} ${ps} 授業を入れないでほしい`:`<b>${esc(r.t)}</b> ${dd} ${ps} 不在（${esc(r.reason||'')}）`;
   if(r.type==='time')return `<b>${esc(scopeLabel(r.c))}</b> ${esc(r.s)}を ${dd} ${r.w==='am'?'午前':'午後'}に`;
   if(r.type==='fix')return `<b>${esc(scopeLabel(r.c))}</b> ${dd}${r.p+1}時間目に ${esc(r.s)}を入れる`;
   if(r.type==='ban')return `<b>${esc(scopeLabel(r.c))}</b> ${dd}${r.p<0?'は1日中':r.p+1+'時間目に'} ${esc(r.s)}を入れない`;
@@ -665,7 +667,7 @@ function teacherSlots(t,cellsBy){
 function teacherGrid(t,cellsBy){
   const m=teacherSlots(t,cellsBy);
   return grid((d,p)=>{const a=m[d+'|'+p]||[];
-    if(isAbs(t,d,p))return `<td class="abs">不在<small>${esc(absWhy(t,d,p))}</small></td>`;
+    if(isAbs(t,d,p))return `<td class="abs">${absHead(t,d,p)}<small>${esc(absWhy(t,d,p))}</small></td>`;
     if(!a.length){const r=teamNeeds(cellsBy,d,p).find(o=>o.team.members.includes(t));return r?`<td class="evt">${esc(r.cls.map(c=>c).join('・'))}<small>${esc(r.team.name)}ローテ</small></td>`:'<td></td>'}
     const bad=jointOK(a)?'':' bad',x=a[0];
     return x.k==='h'?`<td class="jis${bad}">${esc(x.c)}<small>補欠</small></td>`:`<td class="${x.chg?'chg':''}${bad}">${a.map(z=>esc(z.c)).join('・')}<small>${esc(x.s)}${a.length>1&&!bad?'（合同）':''}</small></td>`});
@@ -704,7 +706,7 @@ function allTables(cellsBy,forPrint){
   const used=T.filter(t=>tm[t]||slots.some(s=>isAbs(t,s.d,s.p))||teams().some(o=>o.members.includes(t))),TN={};
   let b=`<table><thead><tr><th class="rh"></th>${used.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>`;
   for(const s of slots){b+=`<tr class="${s.top?'dtop':''}">${rh(s)}`+used.map(t=>{const e=tm[t]?.[s.d+'|'+s.p]||[];
-      if(isAbs(t,s.d,s.p))return `<td class="abs${e.length?' bad':''}">不在<small>${esc(absWhy(t,s.d,s.p))}</small></td>`;
+      if(isAbs(t,s.d,s.p))return `<td class="abs${e.length?' bad':''}">${absHead(t,s.d,s.p)}<small>${esc(absWhy(t,s.d,s.p))}</small></td>`;
       if(!e.length){const r=(TN[s.d+'|'+s.p]??=teamNeeds(cellsBy,s.d,s.p)).find(o=>o.team.members.includes(t));return r?`<td class="evt${r.short>0?' bad':''}"><small>${esc(r.team.name)}ローテ</small></td>`:'<td></td>'}
       const bad=jointOK(cnt(e))?'':' bad',sub=[...new Set(e.map(z=>z.k==='h'?'補欠':z.s))].join('・');
       return `<td class="${e[0].k==='h'?'jis':e.some(z=>z.chg)?'chg':''}${bad}">${e.map(z=>esc(z.c)).join('・')}<small>${esc(sub)}</small></td>`}).join('')+'</tr>'}
@@ -716,7 +718,7 @@ function renderAllView(){
   const v=U.allv||'tch';
   $('vAllSw').innerHTML=pills([['tch','先生ごと（どのクラスに行くか）'],['cls','クラスごと（全13クラス）']],v);
   const {a,b,nconf}=allTables(pubCells);
-  $('vAllNote').textContent=(nconf?`先生の重なりが ${nconf} か所あります（赤枠）。`:'先生の重なりはありません。')+' 公開前の学年は基本時間割で表示しています（時数で組む学年は空欄）。重なりは公開済みの学年どうしだけを数えます。紫は先生が不在の時間です（赤枠なら、不在なのに授業が入っています）。';
+  $('vAllNote').textContent=(nconf?`先生の重なりが ${nconf} か所あります（赤枠）。`:'先生の重なりはありません。')+' 公開前の学年は基本時間割で表示しています（時数で組む学年は空欄）。重なりは公開済みの学年どうしだけを数えます。紫は先生が不在か、授業を入れないでほしい時間です（赤枠なら、不在なのに授業が入っています）。';
   $('vAllT').innerHTML=v==='tch'?b:a;
 }
 $('vAllSw').onclick=e=>{const b=e.target.closest('button');if(b){U.allv=b.dataset.k;saveU();renderAllView()}};
@@ -839,6 +841,7 @@ function renderReqForm(){
   const T=C().teachers,cur=$('rT').value||U.me;
   $('rT').innerHTML=T.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
   const t=$('rType').value;let h='';
+  if(t==='free')h=`<label class="f">曜日${sel('fD',dayOpts())}</label><div style="grid-column:1/-1"><p class="note">授業を入れないでほしい時間（選ばなければ1日中）</p><div class="pills" id="fPs">${perOpts().map(([i])=>`<button class="pill" aria-pressed="false" data-p="${i}">${i+1}</button>`).join('')}</div></div>`;
   if(t==='absent')h=`<label class="f">曜日${sel('fD',dayOpts())}</label><label class="f">理由${sel('fR',REASONS.map(x=>[x,x]))}</label><div style="grid-column:1/-1"><p class="note">いない時間（選ばなければ終日）</p><div class="pills" id="fPs">${perOpts().map(([i])=>`<button class="pill" aria-pressed="false" data-p="${i}">${i+1}</button>`).join('')}</div></div>`;
   if(t==='time')h=`<label class="f">クラス${sel('fC',scopeOpts())}</label><label class="f">教科${sel('fS',subOpts())}</label><label class="f">曜日${sel('fD',dayOpts(1))}</label><label class="f">時間帯${sel('fW',[['am','午前に'],['pm','午後に']])}</label>`;
   if(t==='fix'||t==='ban')h=`<label class="f">クラス${sel('fC',scopeOpts())}</label><label class="f">教科${sel('fS',subOpts())}</label><label class="f">曜日${sel('fD',dayOpts())}</label><label class="f">時間${sel('fP',t==='ban'?[[-1,'1日中'],...perOpts()]:perOpts())}</label>`;
@@ -859,6 +862,7 @@ $('rAdd').onclick=async()=>{
   const r={week:U.week,type:t,t:v('rT'),memo:v('rMemo').trim(),by:U.me||'',at:Date.now()};
   const sp=v('rSpan');if(sp==='all'){r.week='*';r.span='all'}
   if(sp==='range'){const f=v('rFrom'),to=v('rTo');if(!f||!to||to<f){$('rMsg').textContent='期間の始まりと終わりを入れてください';return}r.week='*';r.span={from:ymd(mondayOf(pW(f))),to}}
+  if(t==='free')Object.assign(r,{type:'absent',free:1,d:+v('fD'),reason:'授業なし希望',ps:[...document.querySelectorAll('#fPs [aria-pressed=true]')].map(b=>+b.dataset.p)});
   if(t==='absent')Object.assign(r,{d:+v('fD'),reason:v('fR'),ps:[...document.querySelectorAll('#fPs [aria-pressed=true]')].map(b=>+b.dataset.p)});
   if(t==='time')Object.assign(r,{c:v('fC'),s:v('fS'),d:+v('fD'),w:v('fW')});
   if(t==='fix'||t==='ban')Object.assign(r,{c:v('fC'),s:v('fS'),d:+v('fD'),p:+v('fP')});
@@ -1009,7 +1013,7 @@ function checks(){
       for(const t of i.ts)(m[t]??=[]).push({k:'t',c,s:i.s});if(i.jis&&i.sup)(m[i.sup]??=[]).push({k:'h',c,s:'補欠'})}}
     for(const t in m){const mine=m[t].filter(e=>gradeOf(e.c)===MG);
       if(!jointOK(m[t])&&mine.length){probs.push(`${DN[x.d]}${p+1}：${t}先生が ${m[t].map(e=>e.c+(e.k==='h'?'補欠':'')).join('・')} で重なっています`);mine.forEach(e=>bad.add(e.c+'|'+x.d+'|'+p))}
-      if(isAbs(t,x.d,p)&&mine.some(e=>e.k==='h')){probs.push(`${DN[x.d]}${p+1}：補欠の${t}先生は不在です`);mine.forEach(e=>bad.add(e.c+'|'+x.d+'|'+p))}}
+      if(isAbs(t,x.d,p)&&mine.some(e=>e.k==='h')){probs.push(`${DN[x.d]}${p+1}：補欠の${t}先生は${absHead(t,x.d,p)==='授業なし'?'授業を入れないでほしい時間です':'不在です'}`);mine.forEach(e=>bad.add(e.c+'|'+x.d+'|'+p))}}
     {const pc=peCfg();let gy=[];for(const g of GR){const cs=cellsFor(g);for(const c of gClasses(g)){const y=cs[c]?.[x.d]?.[p];if(y&&!y.ev&&y.s===pc.s&&!offAt(c,U.week,x.d,p))gy.push(c)}}
       if(gy.length>pc.cap&&gy.some(c=>gradeOf(c)===MG)){probs.push(`${DN[x.d]}${p+1}：体育館に ${gy.length}クラス（${gy.join('・')}）入っています（${pc.cap}クラスまで）`);gy.filter(c=>gradeOf(c)===MG).forEach(c=>bad.add(c+'|'+x.d+'|'+p))}
       for(const c of gClasses(MG)){const y=cells[c][x.d][p];if(!y||y.ev||y.s!==pc.s)continue;for(const m of pePartner(c)){const z=cellsFor(gradeOf(m))[m]?.[x.d]?.[p];if(z&&!z.ev&&z.s!==pc.s&&!offAt(m,U.week,x.d,p)){probs.push(`${DN[x.d]}${p+1}：${c}は体育ですが、組の${m}が${z.s||'空き'}です`);bad.add(c+'|'+x.d+'|'+p)}}}}
