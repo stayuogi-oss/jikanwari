@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mut:light-dark(#5d6370,#a3a7b5);--line:light-dark(#d9dce3,#2b2e3e);--pan:light-dark(#f3f4f8,#161827);--acc:#1d2bd8;--acc2:light-dark(#1d2bd8,#8b94ff);--chg:light-dark(#fff1c2,#4a3d0a);--jis:light-dark(#ffe0dc,#4d1c17);--evt:light-dark(#e4e6ec,#2a2c3a);--bad:light-dark(#c4251a,#ff7a6e);--ok:light-dark(#1f7a3a,#6fd18c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mut:light-dark(#5d6370,#a3a7b5);--line:light-dark(#d9dce3,#2b2e3e);--pan:light-dark(#f3f4f8,#161827);--acc:#1d2bd8;--acc2:light-dark(#1d2bd8,#8b94ff);--chg:light-dark(#fff1c2,#4a3d0a);--jis:light-dark(#ffe0dc,#4d1c17);--evt:light-dark(#e4e6ec,#2a2c3a);--abs:light-dark(#d9d2f5,#3a2f6b);--bad:light-dark(#c4251a,#ff7a6e);--ok:light-dark(#1f7a3a,#6fd18c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
@@ -86,7 +86,7 @@ label.f>*{color:var(--ink)}
 .grid td small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
 .grid td.chg{background:var(--chg)}
 .grid td.jis{background:var(--jis)}
-.grid td.evt{background:var(--evt);font-weight:400}
+.grid td.evt{background:var(--evt);font-weight:400}.grid td.abs{background:var(--abs);font-weight:400}
 .grid td.na{background:transparent}
 .grid td.lk{outline:2px dashed var(--acc2);outline-offset:-3px}
 .grid td.bad{box-shadow:inset 0 0 0 3px var(--bad)}
@@ -108,7 +108,7 @@ label.f>*{color:var(--ink)}
 .wide th.rh{position:sticky;left:0;background:var(--pan);z-index:1;min-width:40px}
 .wide thead th.rh{z-index:3}
 .wide tr.dtop td,.wide tr.dtop th{border-top:2px solid var(--ink)}
-.wide td.g0{background:var(--bg)}.wide td.chg{background:var(--chg)}.wide td.jis{background:var(--jis)}.wide td.evt{background:var(--evt)}
+.wide td.g0{background:var(--bg)}.wide td.chg{background:var(--chg)}.wide td.jis{background:var(--jis)}.wide td.evt{background:var(--evt)}.wide td.abs{background:var(--abs)}
 .wide td.bad{box-shadow:inset 0 0 0 2px var(--bad)}
 .wide th.gs{border-left:2px solid var(--ink)}.wide td.gs{border-left:2px solid var(--ink)}
 .plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px;margin:6px 0 14px}
@@ -122,7 +122,7 @@ label.f>*{color:var(--ink)}
 <p class="stat" id="vStat"></p>
 <div id="vPlan"></div>
 <div class="row" id="vTchRow" hidden><label class="f">先生<select id="vTch"></select></label></div>
-<div class="legend"><span><i style="background:var(--chg)"></i>いつもと違う授業</span><span><i style="background:var(--jis)"></i>自習・補欠</span><span><i style="background:var(--evt)"></i>行事・不在</span></div>
+<div class="legend"><span><i style="background:var(--chg)"></i>いつもと違う授業</span><span><i style="background:var(--jis)"></i>自習・補欠</span><span><i style="background:var(--evt)"></i>行事</span><span><i style="background:var(--abs)"></i>先生の不在</span></div>
 <div id="vAll" hidden>
 <div class="row" style="justify-content:space-between;margin:6px 0"><div class="pills" id="vAllSw"></div><button class="btn sm" id="vAllPrint">一覧を印刷</button></div>
 <p class="note" id="vAllNote"></p>
@@ -354,7 +354,7 @@ label.f>*{color:var(--ink)}
 <label class="chk" style="margin-top:8px"><input type="checkbox" id="lKeep" checked>この端末で覚えておく（共用のパソコンでは外してください）</label>
 <div class="row" style="margin-top:12px"><button class="btn pri" id="lGo">入る</button><span class="note" id="lMsg"></span></div>
 </div></div>
-<script src="config.js?v=20261223b"></script>
+<script src="config.js?v=20261223c"></script>
 <script>
 {
 const SEED=null;
@@ -573,8 +573,10 @@ function hoursHTML(g,cells,useDraft){
 }
 
 /* ---------- requests ---------- */
-function absentSet(){const m={};for(const r of R.reqs)if(r.type==='absent'){const s=m[r.t]??=new Set();
-  for(const x of daysOn())if(x.d===r.d)for(let p=0;p<x.n;p++)if(!r.ps?.length||r.ps.includes(p))s.add(r.d+'|'+p)}return m}
+let ABSR={};
+function absentSet(){const m={};ABSR={};for(const r of R.reqs)if(r.type==='absent'){const s=m[r.t]??=new Set();
+  for(const x of daysOn())if(x.d===r.d)for(let p=0;p<x.n;p++)if(!r.ps?.length||r.ps.includes(p)){s.add(r.d+'|'+p);ABSR[r.t+'|'+r.d+'|'+p]=r.reason||'不在'}}return m}
+const absWhy=(t,d,p)=>ABSR[t+'|'+d+'|'+p]||'不在';
 let ABS={};
 const isAbs=(t,d,p)=>!!t&&!!ABS[t]?.has(d+'|'+p);
 const clsMatch=(sel,c)=>sel==='all'||sel===c||sel==='g'+gradeOf(c);
@@ -663,7 +665,7 @@ function teacherSlots(t,cellsBy){
 function teacherGrid(t,cellsBy){
   const m=teacherSlots(t,cellsBy);
   return grid((d,p)=>{const a=m[d+'|'+p]||[];
-    if(isAbs(t,d,p))return `<td class="evt"><small>不在</small></td>`;
+    if(isAbs(t,d,p))return `<td class="abs">不在<small>${esc(absWhy(t,d,p))}</small></td>`;
     if(!a.length){const r=teamNeeds(cellsBy,d,p).find(o=>o.team.members.includes(t));return r?`<td class="evt">${esc(r.cls.map(c=>c).join('・'))}<small>${esc(r.team.name)}ローテ</small></td>`:'<td></td>'}
     const bad=jointOK(a)?'':' bad',x=a[0];
     return x.k==='h'?`<td class="jis${bad}">${esc(x.c)}<small>補欠</small></td>`:`<td class="${x.chg?'chg':''}${bad}">${a.map(z=>esc(z.c)).join('・')}<small>${esc(x.s)}${a.length>1&&!bad?'（合同）':''}</small></td>`});
@@ -702,7 +704,7 @@ function allTables(cellsBy,forPrint){
   const used=T.filter(t=>tm[t]||slots.some(s=>isAbs(t,s.d,s.p))||teams().some(o=>o.members.includes(t))),TN={};
   let b=`<table><thead><tr><th class="rh"></th>${used.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>`;
   for(const s of slots){b+=`<tr class="${s.top?'dtop':''}">${rh(s)}`+used.map(t=>{const e=tm[t]?.[s.d+'|'+s.p]||[];
-      if(isAbs(t,s.d,s.p))return `<td class="evt${e.some(z=>z.k==='h')?' bad':''}">不在</td>`;
+      if(isAbs(t,s.d,s.p))return `<td class="abs${e.length?' bad':''}">不在<small>${esc(absWhy(t,s.d,s.p))}</small></td>`;
       if(!e.length){const r=(TN[s.d+'|'+s.p]??=teamNeeds(cellsBy,s.d,s.p)).find(o=>o.team.members.includes(t));return r?`<td class="evt${r.short>0?' bad':''}"><small>${esc(r.team.name)}ローテ</small></td>`:'<td></td>'}
       const bad=jointOK(cnt(e))?'':' bad',sub=[...new Set(e.map(z=>z.k==='h'?'補欠':z.s))].join('・');
       return `<td class="${e[0].k==='h'?'jis':e.some(z=>z.chg)?'chg':''}${bad}">${e.map(z=>esc(z.c)).join('・')}<small>${esc(sub)}</small></td>`}).join('')+'</tr>'}
@@ -714,7 +716,7 @@ function renderAllView(){
   const v=U.allv||'tch';
   $('vAllSw').innerHTML=pills([['tch','先生ごと（どのクラスに行くか）'],['cls','クラスごと（全13クラス）']],v);
   const {a,b,nconf}=allTables(pubCells);
-  $('vAllNote').textContent=(nconf?`先生の重なりが ${nconf} か所あります（赤枠）。`:'先生の重なりはありません。')+' 公開前の学年は基本時間割で表示しています（時数で組む学年は空欄）。重なりは公開済みの学年どうしだけを数えます。';
+  $('vAllNote').textContent=(nconf?`先生の重なりが ${nconf} か所あります（赤枠）。`:'先生の重なりはありません。')+' 公開前の学年は基本時間割で表示しています（時数で組む学年は空欄）。重なりは公開済みの学年どうしだけを数えます。紫は先生が不在の時間です（赤枠なら、不在なのに授業が入っています）。';
   $('vAllT').innerHTML=v==='tch'?b:a;
 }
 $('vAllSw').onclick=e=>{const b=e.target.closest('button');if(b){U.allv=b.dataset.k;saveU();renderAllView()}};
@@ -725,7 +727,7 @@ $('vAllPrint').onclick=async()=>{
 h1{font-size:16px;margin:0 0 6px}section{page-break-after:always}section:last-child{page-break-after:auto}
 table{border-collapse:collapse;width:100%;font-size:10px;table-layout:fixed}th,td{border:1px solid #555;text-align:center;padding:1px;line-height:1.15}
 th{background:#eee}td small{display:block;font-size:8px;color:#333}tr.dtop td,tr.dtop th{border-top:2px solid #000}
-td.chg{background:#fff1c2}td.jis{background:#ffe0dc}td.evt{background:#e4e6ec}td.bad{outline:2px solid #c4251a;outline-offset:-2px}th.gs,td.gs{border-left:2px solid #000}
+td.chg{background:#fff1c2}td.jis{background:#ffe0dc}td.evt{background:#e4e6ec}td.abs{background:#d9d2f5;font-weight:700}td.bad{outline:2px solid #c4251a;outline-offset:-2px}th.gs,td.gs{border-left:2px solid #000}
 </style></head><body><section><h1>令和${wt.reiwa}年度　${wt.label}　先生ごとの一覧</h1>${b}</section><section><h1>令和${wt.reiwa}年度　${wt.label}　全クラスの時間割</h1>${a}</section>
 <script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`;
   if(!DL){$('vAllMsg').textContent='この画面ではファイルを保存できません。claude.ai のページで開いてください。';return}
@@ -1253,7 +1255,7 @@ function makeJob(seed){
   const bCnt=CL.map((_,k)=>{const m=Array.from({length:6},()=>new Int16Array(nSub));base[k].forEach((s,i)=>{if(s>=0)m[dayOf[i]][s]++});return m});
   const ONE=U.opt.one!==false,REN=U.opt.ren!==false,RNOK=renOK(),RAFT=renAft(),nxt=sl.map((x,i)=>i+1<nS&&sl[i+1].d===x.d&&sl[i+1].p===x.p+1&&x.p+1!==cfg.am),
     SH=CL.map((c,k)=>{const m=new Uint8Array(nSub*nSub);for(let a=0;a<nSub;a++)for(let b=0;b<nSub;b++){if(a===b){m[a*nSub+b]=RNOK.has(subs[a])?0:1;continue}if(RAFT.has(subs[a]))continue;if(TS[k][a].some(t=>TS[k][b].includes(t)))m[a*nSub+b]=1}return m});
-  const msk=new Int32Array(nSub),jc=U.opt.jis?40:1000,cnt=new Int16Array(nT),fs=new Int16Array(nT),fg=new Int16Array(nT),dc=new Int16Array(nSub),tc=new Int16Array(nSub);
+  const msk=new Int32Array(nSub),jc=U.opt.jis?500:1000,cnt=new Int16Array(nT),fs=new Int16Array(nT),fg=new Int16Array(nT),dc=new Int16Array(nSub),tc=new Int16Array(nSub);
   function cost(g){
     let x=0;
     if(SY.length)for(let i=0;i<nS;i++){let m=0;for(const k of MK)if(!ev[k][i]&&!forcedJ[k][i])m++;if(m<2)continue;
