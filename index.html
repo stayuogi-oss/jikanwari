@@ -354,7 +354,7 @@ label.f>*{color:var(--ink)}
 <label class="chk" style="margin-top:8px"><input type="checkbox" id="lKeep" checked>この端末で覚えておく（共用のパソコンでは外してください）</label>
 <div class="row" style="margin-top:12px"><button class="btn pri" id="lGo">入る</button><span class="note" id="lMsg"></span></div>
 </div></div>
-<script src="config.js?v=20261223"></script>
+<script src="config.js?v=20261223b"></script>
 <script>
 {
 const SEED=null;
@@ -393,6 +393,9 @@ const AK='jikanwari-key';
 const AUTH={key:'',role:''};
 const ROLE_LABEL={view:'閲覧',1:'1年教務',2:'2年教務',3:'3年教務',chief:'教務主任'};
 async function api(op,args){
+  if(API==='gas'){const body=JSON.stringify({key:AUTH.key,op,by:U.me||'',...args});
+    const t=await new Promise((ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>ng(Object.assign(new Error('gas'),{code:'通信できませんでした（'+(e&&e.message||e)+'）'}))).api(body));
+    const j=JSON.parse(t);if(!j.ok)throw Object.assign(new Error(j.error),{code:{bad_key:'合言葉が違います',forbidden:'書き込む権限がありません'}[j.error]||j.error});return j}
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:AUTH.key,op,by:U.me||'',...args})});
   if(!r.ok)throw Object.assign(new Error('http'),{code:'通信できませんでした（'+r.status+'）'});
   const j=await r.json();if(!j.ok)throw Object.assign(new Error(j.error),{code:{bad_key:'合言葉が違います',forbidden:'書き込む権限がありません'}[j.error]||j.error});return j}

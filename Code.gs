@@ -1,6 +1,7 @@
 /**
  * 時間割メーカー（学校版）データ窓口
  * スプレッドシートの「拡張機能 → Apps Script」に、このファイルの中身をすべて貼り付けて使います。
+ * あわせて、HTMLファイル「index」を作り、apps-script/index.html の中身を貼り付けてください。
  * 合言葉は下の KEYS を書きかえてください（この内容は、このスプレッドシートを編集できる人にしか見えません）。
  */
 const KEYS = {
@@ -14,13 +15,27 @@ const KEYS = {
 const SHEET = 'docs';      // データを入れるシート名（自動で作ります）
 const CHUNK = 45000;       // 1つのセルに入れる文字数（セルの上限は5万字）
 
+/* 画面：このウェブアプリのURLを開くと時間割メーカーが出ます（HTMLファイル「index」が必要です） */
 function doGet() {
-  return ContentService.createTextOutput('時間割メーカーのデータ窓口です。');
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('時間割メーカー')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/* 画面からの呼び出し（google.script.run） */
+function api(body) {
+  return handle(body).t;
+}
+
+/* GitHub Pages など外の画面からの呼び出し */
 function doPost(e) {
+  const o = handle(e.postData.contents);
+  return ContentService.createTextOutput(o.t).setMimeType(ContentService.MimeType.JSON);
+}
+
+function handle(body) {
   let req;
-  try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'bad_request' }); }
+  try { req = JSON.parse(body); } catch (x) { return out({ ok: false, error: 'bad_request' }); }
   const role = roleOf(req.key);
   if (!role) { Utilities.sleep(800); return out({ ok: false, error: 'bad_key' }); }
   try {
@@ -48,7 +63,7 @@ function doPost(e) {
 }
 
 function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  return { t: JSON.stringify(o) };
 }
 
 function roleOf(key) {
