@@ -277,6 +277,7 @@ label.f>*{color:var(--ink)}
 <div class="legend"><span><i style="background:var(--chg)"></i>いつもと違う</span><span><i style="background:var(--jis)"></i>自習</span><span><i style="background:var(--evt)"></i>行事</span><span><i style="box-shadow:inset 0 0 0 3px var(--bad)"></i>要確認</span></div>
 <div id="mProb"></div>
 <div class="cls" id="mGrid"></div>
+<details id="mTchBox" style="margin-top:14px"><summary><b>先生ごとの一覧（作業中の時間割で見る）</b>　<span class="note">紫は先生の不在・授業を入れないでほしい時間です</span></summary><div class="wide" id="mTch" style="margin-top:8px"></div></details>
 <div class="panel" id="mPanel" hidden></div>
 <div id="mHours"></div>
 <h3 id="mListH">基本時間割からの変更点</h3>
@@ -355,7 +356,7 @@ label.f>*{color:var(--ink)}
 <label class="chk" style="margin-top:8px"><input type="checkbox" id="lKeep" checked>この端末で覚えておく（共用のパソコンでは外してください）</label>
 <div class="row" style="margin-top:12px"><button class="btn pri" id="lGo">入る</button><span class="note" id="lMsg"></span></div>
 </div></div>
-<script src="config.js?v=20261223d"></script>
+<script src="config.js?v=20261223e"></script>
 <script>
 {
 const SEED=null;
@@ -1072,6 +1073,7 @@ function renderMake(){
   renderOffs();
   const cells=draftCells(),{probs,bad}=checks();
   $('mProb').innerHTML=probs.length?`<p class="warn">確認が必要な所（${probs.length}）</p><ul class="list">${probs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="stat ok">先生の重なりや要望との食い違いはありません</p>';
+  if($('mTchBox').open)$('mTch').innerHTML=allTables(g=>g===MG?cells:pubCells(g)).b;
   $('mGrid').innerHTML=gClasses(MG).map(c=>`<div><h3>${esc(c)}</h3><table class="grid">${grid((d,p)=>cellHTML(c,d,p,cells[c][d][p],'tap'+(bad.has(c+'|'+d+'|'+p)?' bad':'')+(SEL&&SEL.c===c&&SEL.d===d&&SEL.p===p?' sel':'')))}</table></div>`).join('');
   $('mHours').innerHTML=hoursHTML(MG,cells,true);
   const ch=changes();
@@ -1104,6 +1106,7 @@ function editSel(fn){const x=draftCells()[SEL.c][SEL.d][SEL.p];fn(x);for(const k
 $('mPanel').onchange=e=>{const id=e.target.id;if(!SEL)return;
   editSel(x=>{if(id==='pS')x.s=e.target.value;if(id==='pE')x.ev=e.target.value.trim();if(id==='pU')x.sup=e.target.value;if(id==='pJ')x.j=e.target.checked;if(id==='pT')x.x=e.target.checked})};
 $('mPanel').onclick=e=>{if(e.target.id==='pX'){SEL=null;renderMake()}};
+$('mTchBox').ontoggle=()=>{if($('mTchBox').open)renderMake()};
 $('mGrid').onclick=e=>{const td=e.target.closest('td[data-c]');if(!td)return;const c=td.dataset.c,d=+td.dataset.d,p=+td.dataset.p;
   if(SEL&&SEL.c===c&&!(SEL.d===d&&SEL.p===p)){const cs=draftCells()[c],a=cs[SEL.d][SEL.p],b=cs[d][p];
     cs[SEL.d][SEL.p]={...b};cs[d][p]={...a};delete cs[SEL.d][SEL.p].sup;delete cs[d][p].sup;DR.dirty=true;SEL=null;assignSup(false);saveDraft();renderMake();return}
