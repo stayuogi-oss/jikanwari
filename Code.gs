@@ -78,9 +78,10 @@ function validPath(p) {
 
 /* 学年教務：自分の学年の時間割・基本時間割・学年の週予定、全学年共通の週予定、動静・要望、休みの日、設定
    教務主任：すべて
-   閲覧：書き込みなし */
+   閲覧：動静・要望だけ */
 function canWrite(role, p) {
   if (role === 'chief') return true;
+  if (role === 'view') return /^reqs\//.test(p);   // 閲覧の先生：動静・要望だけ書ける
   if (!/^[123]$/.test(role)) return false;
   if (p === 'school/config' || p === 'school/base' + role) return true;
   let m = p.match(/^weeks\/[\d\-]+_g([123])$/);

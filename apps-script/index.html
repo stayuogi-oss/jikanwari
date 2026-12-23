@@ -172,6 +172,7 @@ label.f>*{color:var(--ink)}
 <div class="form" id="rRange" hidden><label class="f">始まり<input type="date" id="rFrom"></label><label class="f">終わり<input type="date" id="rTo"></label></div>
 <label class="f" style="margin-top:10px">ひとこと（任意）<input type="text" id="rMemo" placeholder="例：午後から市教委"></label>
 <div class="row" style="margin-top:10px"><button class="btn pri" id="rAdd">書き込む</button><span class="note" id="rMsg"></span></div>
+<p class="note" id="rWho" hidden style="color:var(--bad)">書き込む前に、右上の「あなた」で自分の名前を選んでください。</p>
 </div>
 <div>
 <h2 style="margin-top:0">この週の動静・要望</h2>
@@ -839,7 +840,9 @@ const subOpts=()=>(C()?.subjects||[]).map(s=>[s,s]);
 const perOpts=()=>Array.from({length:maxP()},(_,i)=>[i,(i+1)+'時間目']);
 function renderReqForm(){
   if(!C())return;
-  const T=C().teachers,cur=$('rT').value||U.me;
+  const self=API&&U.role==='staff';
+  const T=self?(U.me?[U.me]:[]):C().teachers,cur=self?U.me:($('rT').value||U.me);
+  $('rT').disabled=self;
   $('rT').innerHTML=T.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
   const t=$('rType').value;let h='';
   if(t==='free')h=`<label class="f">曜日${sel('fD',dayOpts())}</label><div style="grid-column:1/-1"><p class="note">授業を入れないでほしい時間（選ばなければ1日中）</p><div class="pills" id="fPs">${perOpts().map(([i])=>`<button class="pill" aria-pressed="false" data-p="${i}">${i+1}</button>`).join('')}</div></div>`;
@@ -859,6 +862,7 @@ $('rType').onchange=renderReqForm;
 $('rSpan').onchange=e=>{$('rRange').hidden=e.target.value!=='range'};
 $('rForm').onclick=e=>{const b=e.target.closest('#fPs button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
 $('rAdd').onclick=async()=>{
+  if(API&&U.role==='staff'&&!U.me){$('rMsg').textContent='右上で自分の名前を選んでください';return}
   const t=$('rType').value,v=id=>$(id)?.value;
   const r={week:U.week,type:t,t:v('rT'),memo:v('rMemo').trim(),by:U.me||'',at:Date.now()};
   const sp=v('rSpan');if(sp==='all'){r.week='*';r.span='all'}
@@ -887,12 +891,13 @@ function reqItem(r,canDel){
 }
 let delArm=null;
 function renderReqList(){
-  {const ro=API&&U.role==='staff';const c=$('rAdd').closest('.card');c.hidden=ro;}
+  {const self=API&&U.role==='staff';if(self&&$('rT').value!==(U.me||''))renderReqForm();
+    $('rAdd').disabled=self&&!U.me;$('rWho').hidden=!(self&&!U.me);}
   $('fmCard').hidden=U.role==='staff';
   $('rFilter').innerHTML=pills([['all','全部'],['me','自分の分']],U.rf);
   const k=U.role!=='staff';
   const list=R.reqs.filter(r=>U.rf==='all'||r.t===U.me||r.by===U.me);
-  $('rList').innerHTML=list.length?list.map(r=>reqItem(r,k||(!API&&(r.t===U.me||r.by===U.me)))).join(''):'<li><span class="note">この週の書き込みはまだありません</span></li>';
+  $('rList').innerHTML=list.length?list.map(r=>reqItem(r,k||(!!U.me&&(r.t===U.me||r.by===U.me)))).join(''):'<li><span class="note">この週の書き込みはまだありません</span></li>';
 }
 $('rFilter').onclick=e=>{const b=e.target.closest('button');if(b){U.rf=b.dataset.k;saveU();renderReqList()}};
 $('rList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
